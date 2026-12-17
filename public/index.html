@@ -117,7 +117,7 @@ function ph(p){var u=p&&p.photo?String(p.photo):'';return u.indexOf('/_blob/')==
 function bg(p,ov){var u=ph(p),h=hue(p.id||'x');return u?'background:'+(ov?'linear-gradient(transparent 45%,rgba(0,0,0,.75)),':'')+'url('+u+') center/cover':'background:linear-gradient(160deg,hsl('+h+',70%,55%),hsl('+((h+50)%360)+',75%,45%))'}
 function pf(id){return C.P.filter(function(p){return p.id==id})[0]}
 function mine(){return me&&pf('u_'+me.key)}
-async function H(p,s){var e=new TextEncoder(),k=await crypto.subtle.importKey('raw',e.encode(p),'PBKDF2',false,['deriveBits']),b=await crypto.subtle.deriveBits({name:'PBKDF2',salt:e.encode(s),iterations:100000,hash:'SHA-256'},k,256);return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0')}).join('')}
+async function H(p,s){if(!window.crypto||!window.crypto.subtle)throw Error('Для входа нужен HTTPS и поддержка Web Crypto');var e=new TextEncoder(),k=await window.crypto.subtle.importKey('raw',e.encode(p),'PBKDF2',false,['deriveBits']),b=await window.crypto.subtle.deriveBits({name:'PBKDF2',salt:e.encode(s),iterations:100000,hash:'SHA-256'},k,256);return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0')}).join('')}
 function shrink(f){return new Promise(function(ok,no){var i=new Image(),url=URL.createObjectURL(f);i.onload=function(){try{var s=Math.min(1,800/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(i.width*s));c.height=Math.max(1,Math.round(i.height*s));var x=c.getContext('2d');if(!x)throw Error('Canvas недоступен');x.drawImage(i,0,0,c.width,c.height);c.toBlob(function(b){URL.revokeObjectURL(url);if(b)ok(b);else no(Error('Не удалось обработать фото'))},'image/jpeg',.8)}catch(e){URL.revokeObjectURL(url);no(e)}};i.onerror=function(){URL.revokeObjectURL(url);no(Error('Не удалось прочитать фото'))};i.src=url})}
 async function upPhoto(f){if(!f)return'';if(!AS){toast('Загрузка фото недоступна для вашего доступа');return''}
   try{var b=await shrink(f),r=await AS.upload(b);if(!r||!r.url)throw Error('Сервис не вернул ссылку на фото');return r.url}catch(e){toast('Не удалось загрузить фото. Проверьте подключение и свободное место.');return''}}
@@ -125,25 +125,32 @@ function pick(i){var f=i.files&&i.files[0];if(f&&(!/^image\//i.test(f.type)||f.s
 
 function snap(ref,fn){ref.onSnapshot(function(s){fn(s);R2()},function(e){fail='Ошибка доступа к хранилищу: '+(e&&e.message||'')+'';R()})}
 async function boot(){
-  var t=setTimeout(function(){if(!loaded){fail='Хранилище не отвечает.';R()}},10000);
-  try{DB=await claude.use('db');AS=await claude.use('assets')}catch(e){}
-  if(!DB){fail='Общее хранилище доступно только при входе в аккаунт claude.ai.';R();return}
-  snap(DB.doc('cfg/main'),function(s){C.set=Object.assign({},DEF,s.exists?s.data():{});loaded|=1});
-  snap(DB.collection('profiles'),function(s){C.P=s.docs.map(function(d){return d.data()});loaded|=2});
-  snap(DB.collection('matches'),function(s){C.M=s.docs.map(function(d){return Object.assign({id:d.id},d.data())})});
-  try{var sv=JSON.parse(localStorage.getItem('iskra_s'));if(sv&&sv.k){var d=await DB.doc('users/'+sv.k).get();if(d.exists&&d.data().hash==sv.h&&!d.data().blocked)enter(sv.k,d.data())}}catch(e){}
-  R();
+  var t=setTimeout(function(){if(loaded<3){fail='Хранилище не отвечает. Обновите страницу и проверьте настройки публикации Render.';R()}},10000);
+  try{
+    if(!window.claude||typeof window.claude.use!=='function')throw Error('Не удалось запустить локальное хранилище');
+    DB=await window.claude.use('db');
+    AS=await window.claude.use('assets');
+    if(!DB)throw Error('Локальное хранилище недоступно');
+    snap(DB.doc('cfg/main'),function(s){C.set=Object.assign({},DEF,s.exists?s.data():{});loaded|=1;clearTimeout(t)});
+    snap(DB.collection('profiles'),function(s){C.P=s.docs.map(function(d){return d.data()});loaded|=2;clearTimeout(t)});
+    snap(DB.collection('matches'),function(s){C.M=s.docs.map(function(d){return Object.assign({id:d.id},d.data())})});
+    try{var sv=JSON.parse(localStorage.getItem('iskra_s'));if(sv&&sv.k){var d=await DB.doc('users/'+sv.k).get();if(d.exists&&d.data().hash==sv.h&&!d.data().blocked)enter(sv.k,d.data())}}catch(e){}
+    R();
+  }catch(e){clearTimeout(t);fail='Ошибка запуска: '+(e&&e.message?e.message:'проверьте настройки сайта');R()}
 }
 function enter(k,u){me={key:k,nick:u.nick,role:u.role};view=u.role=='admin'?'admin':'disc';
   snap(DB.doc('accts/'+k),function(s){C.A=Object.assign({liked:[],seen:{}},s.exists?s.data():{})});
   if(u.role=='admin'&&!admSub){admSub=1;snap(DB.collection('users'),function(s){C.U=s.docs.map(function(d){return Object.assign({key:d.id},d.data())})});snap(DB.collection('reports'),function(s){C.R=s.docs.map(function(d){return Object.assign({id:d.id},d.data())})})}}
 async function login(){
-  var n=$('ln').value.trim(),k=n.toLowerCase();if(!k||!$('lp').value)return toast('Введите ник и пароль');
-  var d=await DB.doc('users/'+k).get();if(!d.exists)return toast('Пользователь не найден');
-  var u=d.data(),h=await H($('lp').value,u.salt);if(h!=u.hash)return toast('Неверный пароль');
-  if(u.blocked)return toast('Аккаунт заблокирован');
-  try{localStorage.setItem('iskra_s',JSON.stringify({k:k,h:h}))}catch(e){}
-  enter(k,u);R()}
+  try{
+    var n=$('ln').value.trim(),k=n.toLowerCase();if(!k||!$('lp').value)return toast('Введите ник и пароль');
+    var d=await DB.doc('users/'+k).get();if(!d.exists)return toast('Пользователь не найден');
+    var u=d.data(),h=await H($('lp').value,u.salt);if(h!=u.hash)return toast('Неверный пароль');
+    if(u.blocked)return toast('Аккаунт заблокирован');
+    try{localStorage.setItem('iskra_s',JSON.stringify({k:k,h:h}))}catch(e){}
+    enter(k,u);R();
+  }catch(e){toast('Ошибка входа: '+(e&&e.message?e.message:'проверьте соединение'))}
+}
 async function reg(){
   var n=$('rn').value.trim(),k=n.toLowerCase(),pw=$('rp').value,a=+$('ra').value;
   if(!/^[a-z0-9_]{3,16}$/.test(k))return toast('Ник: 3–16 символов, латиница, цифры, _');
