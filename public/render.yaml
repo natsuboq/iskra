@@ -1,0 +1,6 @@
+services:
+  - type: web
+    name: iskra
+    runtime: static
+    buildCommand: ""
+    staticPublishPath: ./public
