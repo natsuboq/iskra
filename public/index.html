@@ -55,11 +55,12 @@ label{font-size:13px;color:var(--mut)}
 .sw{display:flex;align-items:center;justify-content:space-between;padding:8px 0}
 .sw input{width:auto;margin:0}
 .fl{display:block;text-align:center;padding:14px;border:2px dashed var(--bd);border-radius:14px;cursor:pointer;margin:4px 0 10px;color:var(--mut)}
+.lg{padding:4px 6px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--fg);font:inherit;font-size:13px;cursor:pointer}
 </style>
 </head>
 <body>
 <div id="app">
-<header><b id="logo"></b><button class="btn s" id="back" style="display:none" onclick="closeChat()">‹ Назад</button></header>
+<header><b id="logo"></b><div style="display:flex;gap:8px;align-items:center"><button class="btn s" id="back" style="display:none" onclick="closeChat()">‹ Назад</button><select id="lang" class="lg" aria-label="Language" onchange="setLang(this.value)"><option value="ru">🇷🇺 RU</option><option value="en">🇬🇧 EN</option><option value="az">🇦🇿 AZ</option></select></div></header>
 <div id="ban" style="display:none"></div>
 <main id="main"><p class="mut" style="text-align:center;padding:60px">Загрузка…</p></main>
 <nav id="nav" style="display:none"></nav>
@@ -70,7 +71,7 @@ label{font-size:13px;color:var(--mut)}
    Для общей базы замените этот блок на адаптер к своему серверу (API как у Firestore). */
 (function(){if(window.claude)return;var K='iskra_db',D;try{D=JSON.parse(localStorage.getItem(K))}catch(e){}
 if(!D)D={"users/admin": {"nick": "Admin", "salt": "iskra-admin-salt", "hash": "63ac5807112de9b1bf232bfe167d1b12462f70a8e813d1198520deb9c5402866", "role": "admin", "blocked": false, "ts": 1}, "cfg/main": {"name": "Искра", "minAge": 18, "chats": true, "reg": true, "maint": false, "banner": "Добро пожаловать! Найди свою пару сегодня 💘"}, "profiles/s1": {"id": "s1", "n": "Алина", "a": 24, "c": "Москва", "b": "Люблю кофе, книги и поездки на выходные.", "t": ["Путешествия", "Кино", "Йога"], "e": "🌸", "photo": "", "ver": true, "blk": false, "likesMe": true}, "profiles/s2": {"id": "s2", "n": "Дмитрий", "a": 28, "c": "Санкт-Петербург", "b": "Играю на гитаре, ищу компанию для походов.", "t": ["Музыка", "Походы"], "e": "🎸", "photo": "", "ver": false, "blk": false, "likesMe": false}, "profiles/s3": {"id": "s3", "n": "Мария", "a": 26, "c": "Казань", "b": "Фотограф. Могу снять тебя на закате.", "t": ["Фото", "Арт"], "e": "📷", "photo": "", "ver": true, "blk": false, "likesMe": true}, "profiles/s4": {"id": "s4", "n": "Артём", "a": 31, "c": "Новосибирск", "b": "Сёрфинг зимой тоже считается.", "t": ["Спорт", "Море"], "e": "🏄", "photo": "", "ver": false, "blk": false, "likesMe": true}, "profiles/s5": {"id": "s5", "n": "Ева", "a": 23, "c": "Екатеринбург", "b": "Рисую, готовлю и громко смеюсь.", "t": ["Рисование", "Кулинария"], "e": "🎨", "photo": "", "ver": true, "blk": false, "likesMe": false}, "profiles/s6": {"id": "s6", "n": "Игорь", "a": 29, "c": "Москва", "b": "Велосипед, кофе и хорошие разговоры.", "t": ["Велоспорт", "Кофе"], "e": "🚴", "photo": "", "ver": false, "blk": false, "likesMe": true}, "profiles/s7": {"id": "s7", "n": "Софья", "a": 27, "c": "Сочи", "b": "Ночные прогулки и тёплое море.", "t": ["Море", "Музыка"], "e": "🌙", "photo": "", "ver": true, "blk": false, "likesMe": true}, "profiles/s8": {"id": "s8", "n": "Никита", "a": 25, "c": "Минск", "b": "Айтишник с чувством юмора.", "t": ["IT", "Игры"], "e": "😎", "photo": "", "ver": false, "blk": false, "likesMe": false}};var subs=[];
-function save(){try{localStorage.setItem(K,JSON.stringify(D))}catch(e){alert('Память браузера заполнена')}subs.slice().forEach(function(f){f()})}
+function save(){try{localStorage.setItem(K,JSON.stringify(D))}catch(e){alert(cv('Память браузера заполнена'))}subs.slice().forEach(function(f){f()})}
 function cp(x){return JSON.parse(JSON.stringify(x))}
 function ds(p){return{id:p.split('/').pop(),exists:p in D,data:function(){return D[p]&&cp(D[p])},metadata:{fromCache:false}}}
 function ref(p){return{id:p.split('/').pop(),path:p,
@@ -92,14 +93,26 @@ var aso={upload:function(b){return new Promise(function(ok,no){var r=new FileRea
 window.claude={use:function(n){return Promise.resolve(n=='db'?dbo:n=='assets'?aso:null)}}})();
 </script>
 <script>
-var DB,AS,me=null,view='auth',aTab='ov',amode='in',chatId=null,CM=[],chatUn=null,q='',pend=null,loaded=0,admSub=0,fail='';
+var L='ru',MAP=Object.create(null),KS=[],LG=[["Загрузка…", "Loading…", "Yüklənir…"], ["‹ Назад", "‹ Back", "‹ Geri"], ["Искра — знакомства", "Spark — Dating", "Qığılcım — Tanışlıq"], ["💘 Искра", "💘 Spark", "💘 Qığılcım"], ["Искра", "Spark", "Qığılcım"], ["Вход", "Log in", "Giriş"], ["Регистрация", "Sign up", "Qeydiyyat"], ["Ник", "Username", "İstifadəçi adı"], ["Пароль", "Password", "Parol"], ["Войти", "Log in", "Daxil ol"], ["Ник для входа (латиница, цифры, _)", "Username (Latin letters, digits, _)", "İstifadəçi adı (latın hərfləri, rəqəmlər, _)"], ["Пароль (от 6 символов)", "Password (6+ characters)", "Parol (ən azı 6 simvol)"], ["Имя в анкете", "Name on profile", "Profildə ad"], ["Возраст", "Age", "Yaş"], ["Город", "City", "Şəhər"], ["О себе", "About me", "Özüm haqqımda"], ["📷 Выбрать фото", "📷 Choose photo", "📷 Şəkil seç"], ["📷 Сменить фото", "📷 Change photo", "📷 Şəkli dəyiş"], ["Создать аккаунт", "Create account", "Hesab yarat"], ["Регистрация временно закрыта.", "Sign-up is temporarily closed.", "Qeydiyyat müvəqqəti bağlıdır."], ["Введите ник и пароль", "Enter username and password", "İstifadəçi adı və parolu daxil edin"], ["Пользователь не найден", "User not found", "İstifadəçi tapılmadı"], ["Неверный пароль", "Wrong password", "Parol yanlışdır"], ["Аккаунт заблокирован", "Account is blocked", "Hesab bloklanıb"], ["Ник: 3–16 символов, латиница, цифры, _", "Username: 3–16 characters, Latin letters, digits, _", "İstifadəçi adı: 3–16 simvol, latın hərfləri, rəqəmlər, _"], ["Пароль не короче 6 символов", "Password must be at least 6 characters", "Parol ən azı 6 simvol olmalıdır"], ["Регистрация с 18 лет", "Sign-up is for ages 18+", "Qeydiyyat 18 yaşdan başlayır"], ["Этот ник занят", "This username is taken", "Bu istifadəçi adı artıq tutulub"], ["Добро пожаловать!", "Welcome!", "Xoş gəlmisiniz!"], ["Добро пожаловать! Найди свою пару сегодня 💘", "Welcome! Find your match today 💘", "Xoş gəlmisiniz! Bu gün cütlüyünüzü tapın 💘"], ["Загрузка фото недоступна для вашего доступа", "Photo upload is not available for your access level", "Sizin giriş səviyyəniz üçün şəkil yükləmək mümkün deyil"], ["Не удалось загрузить фото", "Could not upload the photo", "Şəkil yüklənmədi"], ["Ошибка доступа к хранилищу: ", "Storage access error: ", "Yaddaşa giriş xətası: "], ["Хранилище не отвечает.", "Storage is not responding.", "Yaddaş cavab vermir."], ["Общее хранилище доступно только при входе в аккаунт claude.ai.", "Shared storage is only available when signed in to claude.ai.", "Ümumi yaddaş yalnız claude.ai hesabına daxil olduqda əlçatandır."], ["Лайк отправлен", "Like sent", "Bəyənmə göndərildi"], ["🎉 Это пара с ", "🎉 Match with ", "🎉 Cütlük: "], ["Ошибка сохранения", "Save error", "Yadda saxlama xətası"], ["Жалоба отправлена модераторам", "Report sent to moderators", "Şikayət moderatorlara göndərildi"], ["Ошибка", "Error", "Xəta"], ["Чаты отключены", "Chats are disabled", "Söhbətlər söndürülüb"], ["Не отправлено", "Not sent", "Göndərilmədi"], ["Сохранено", "Saved", "Yadda saxlanıldı"], ["Возраст от 18", "Age must be 18+", "Yaş 18-dən yuxarı olmalıdır"], ["Укажите имя", "Enter a name", "Adı daxil edin"], ["Анкета добавлена", "Profile added", "Profil əlavə edildi"], ["Пароль изменён", "Password changed", "Parol dəyişdirildi"], ["Память браузера заполнена", "Browser storage is full", "Brauzer yaddaşı doludur"], ["Технические работы", "Maintenance", "Texniki işlər"], ["Скоро вернёмся.", "We will be back soon.", "Tezliklə qayıdacağıq."], ["Выйти", "Log out", "Çıxış"], ["Анкеты", "Profiles", "Profillər"], ["Пары", "Matches", "Cütlüklər"], ["Чаты", "Chats", "Söhbətlər"], ["Профиль", "Profile", "Profil"], ["Админ", "Admin", "Admin"], ["Ваша анкета удалена или заблокирована администратором.", "Your profile was deleted or blocked by the administrator.", "Profiliniz administrator tərəfindən silinib və ya bloklanıb."], ["Анкеты закончились", "No more profiles", "Profillər bitdi"], ["Загляните позже — появятся новые.", "Check back later — new ones will appear.", "Sonra yoxlayın — yeniləri görünəcək."], ["Ваши пары (", "Your matches (", "Cütlükləriniz ("], ["Пока нет пар. Ставьте лайки!", "No matches yet. Start liking!", "Hələ cütlük yoxdur. Bəyənin!"], ["Вы лайкнули", "You liked", "Bəyəndikləriniz"], ["Пусто", "Empty", "Boşdur"], ["ждём ответа", "awaiting reply", "cavab gözlənilir"], ["Чаты временно отключены администратором.", "Chats are temporarily disabled by the administrator.", "Söhbətlər administrator tərəfindən müvəqqəti söndürülüb."], ["Чатов пока нет. Найдите пару в ленте!", "No chats yet. Find a match in the feed!", "Hələ söhbət yoxdur. Lentdə cütlük tapın!"], ["Чат недоступен", "Chat unavailable", "Söhbət əlçatan deyil"], ["Сообщение…", "Message…", "Mesaj…"], ["Имя", "Name", "Ad"], ["Сохранить профиль", "Save profile", "Profili saxla"], ["Лайков: ", "Likes: ", "Bəyənmələr: "], [" · Пар: ", " · Matches: ", " · Cütlüklər: "], ["Обзор", "Overview", "İcmal"], ["Юзеры", "Users", "İstifadəçilər"], ["Жалобы", "Reports", "Şikayətlər"], ["Настройки", "Settings", "Parametrlər"], ["Нет доступа", "No access", "Giriş yoxdur"], ["Анкет", "Profiles", "Profillər"], ["С фото", "With photo", "Şəkilli"], ["Пользователей", "Users", "İstifadəçilər"], ["Заблокировано", "Blocked", "Bloklanıb"], ["Верифицировано", "Verified", "Təsdiqlənib"], ["Пар", "Matches", "Cütlüklər"], ["Жалоб открыто", "Open reports", "Açıq şikayətlər"], ["Поиск по имени или городу", "Search by name or city", "Ad və ya şəhər üzrə axtarış"], ["Разбан", "Unblock", "Blokdan çıxar"], ["Добавить анкету", "Add profile", "Profil əlavə et"], ["Эмодзи", "Emoji", "Emoji"], ["Добавить", "Add", "Əlavə et"], ["админ", "admin", "admin"], ["заблокирован", "blocked", "bloklanıb"], ["активен", "active", "aktiv"], ["Нет пользователей", "No users", "İstifadəçi yoxdur"], ["Блок", "Block", "Blokla"], ["Закрыть", "Dismiss", "Bağla"], ["Открытых жалоб нет ✨", "No open reports ✨", "Açıq şikayət yoxdur ✨"], ["Название сайта", "Site name", "Saytın adı"], ["Минимальный возраст анкет", "Minimum profile age", "Profillər üçün minimum yaş"], ["Баннер (пусто — скрыть)", "Banner (empty — hide)", "Banner (boş — gizlət)"], ["Чаты включены", "Chats enabled", "Söhbətlər aktivdir"], ["Регистрация открыта", "Sign-up open", "Qeydiyyat açıqdır"], ["Режим техработ", "Maintenance mode", "Texniki iş rejimi"], ["Новый пароль админа", "New admin password", "Yeni admin parolu"], ["не короче 6 символов", "at least 6 characters", "ən azı 6 simvol"], ["Сменить пароль", "Change password", "Parolu dəyiş"], ["Привет! Рада(рад) знакомству 😊", "Hi! Nice to meet you 😊", "Salam! Tanış olmağıma şadam 😊"], ["Расскажи о себе подробнее!", "Tell me more about yourself!", "Özün haqqında ətraflı danış!"], ["Давай встретимся на кофе?", "Shall we meet for coffee?", "Gəl kofe içməyə görüşək?"], ["Отличная идея!", "Great idea!", "Əla fikirdir!"], ["Что любишь делать по выходным?", "What do you like to do on weekends?", "Həftə sonları nə etməyi xoşlayırsan?"], ["Люблю кофе, книги и поездки на выходные.", "I love coffee, books and weekend trips.", "Kofeni, kitabları və həftə sonu səyahətlərini sevirəm."], ["Играю на гитаре, ищу компанию для походов.", "I play guitar and look for hiking buddies.", "Gitara çalıram, gəzinti üçün yoldaş axtarıram."], ["Фотограф. Могу снять тебя на закате.", "Photographer. I can shoot you at sunset.", "Fotoqrafam. Səni gün batanda çəkə bilərəm."], ["Сёрфинг зимой тоже считается.", "Surfing in winter counts too.", "Qışda sörfinq də sayılır."], ["Рисую, готовлю и громко смеюсь.", "I draw, cook and laugh out loud.", "Rəsm çəkirəm, yemək bişirirəm və uca səslə gülürəm."], ["Велосипед, кофе и хорошие разговоры.", "Bikes, coffee and good conversations.", "Velosiped, kofe və yaxşı söhbətlər."], ["Ночные прогулки и тёплое море.", "Night walks and the warm sea.", "Gecə gəzintiləri və isti dəniz."], ["Айтишник с чувством юмора.", "IT guy with a sense of humor.", "Yumor hissi olan IT mütəxəssisi."], ["Путешествия", "Travel", "Səyahət"], ["Кино", "Movies", "Kino"], ["Йога", "Yoga", "Yoqa"], ["Музыка", "Music", "Musiqi"], ["Походы", "Hiking", "Gəzinti"], ["Фото", "Photo", "Foto"], ["Арт", "Art", "İncəsənət"], ["Спорт", "Sports", "İdman"], ["Море", "Sea", "Dəniz"], ["Рисование", "Drawing", "Rəsm"], ["Кулинария", "Cooking", "Kulinariya"], ["Велоспорт", "Cycling", "Velosiped"], ["Кофе", "Coffee", "Kofe"], ["Игры", "Games", "Oyunlar"], ["Москва", "Moscow", "Moskva"], ["Санкт-Петербург", "Saint Petersburg", "Sankt-Peterburq"], ["Казань", "Kazan", "Kazan"], ["Новосибирск", "Novosibirsk", "Novosibirsk"], ["Екатеринбург", "Yekaterinburg", "Yekaterinburq"], ["Сочи", "Sochi", "Soçi"]];
+LG.forEach(function(r){MAP[r[0]]=r});
+KS=Object.keys(MAP).filter(function(k){return k.length>=4}).sort(function(a,b){return b.length-a.length});
+function cv(s){if(L=='ru'||!s)return s;var i=L=='en'?1:2,t=s.trim(),m=MAP[t];if(m)return s.replace(t,function(){return m[i]});var o=s;KS.forEach(function(k){if(o.indexOf(k)>=0)o=o.split(k).join(MAP[k][i])});return o}
+function tr(root){var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:function(n){var p=n.parentNode&&n.parentNode.nodeName;return p=='SCRIPT'||p=='STYLE'||p=='OPTION'?2:1}}),n,a=[];
+ while(n=w.nextNode())a.push(n);
+ a.forEach(function(n){if(n._o==null)n._o=n.nodeValue;var v=cv(n._o);if(v!==n.nodeValue)n.nodeValue=v});
+ root.querySelectorAll('[placeholder]').forEach(function(e){if(e._p==null)e._p=e.getAttribute('placeholder');e.setAttribute('placeholder',cv(e._p))})}
+function setLang(v,init){L=v;try{localStorage.setItem('iskra_lang',v)}catch(e){}document.documentElement.lang=v;var e=document.getElementById('lang');if(e)e.value=v;document.title=cv('Искра — знакомства');if(init)tr(document.body);else R()}
+function initLang(){var s;try{s=localStorage.getItem('iskra_lang')}catch(e){}if(s!='ru'&&s!='en'&&s!='az'){var n=(navigator.language||'en').slice(0,2);s=n=='ru'?'ru':n=='az'?'az':'en'}setLang(s,1)}
+</script>
+<script>
+var DB,AS,me=null,view='auth',aTab='ov',amode='in',chatId=null,CM=[],chatUn=null,q='',pend=null,loaded=0,admSub=0,shown=0,fail='';
 var DEF={name:'Искра',minAge:18,chats:true,reg:true,maint:false,banner:''};
 var C={set:DEF,P:[],U:[],R:[],M:[],A:{liked:[],seen:{}}};
 function $(i){return document.getElementById(i)}
 function esc(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-function toast(t){var e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(function(){e.style.display='none'},2600)}
+function toast(t){var e=$('toast');e.textContent=cv(t);e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(function(){e.style.display='none'},2600)}
 function hue(s){var h=0;for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))%360;return h}
-function ph(p){return p&&p.photo&&String(p.photo).indexOf('/_blob/')==0||String(p.photo).indexOf('data:image/')==0?p.photo:''}
+function ph(p){var u=p&&p.photo?String(p.photo):'';return u.indexOf('/_blob/')==0||u.indexOf('data:image/')==0?u:''}
 function bg(p,ov){var u=ph(p),h=hue(p.id||'x');return u?'background:'+(ov?'linear-gradient(transparent 45%,rgba(0,0,0,.75)),':'')+'url('+u+') center/cover':'background:linear-gradient(160deg,hsl('+h+',70%,55%),hsl('+((h+50)%360)+',75%,45%))'}
 function pf(id){return C.P.filter(function(p){return p.id==id})[0]}
 function mine(){return me&&pf('u_'+me.key)}
@@ -107,7 +120,7 @@ async function H(p,s){var e=new TextEncoder(),k=await crypto.subtle.importKey('r
 function shrink(f){return new Promise(function(ok,no){var i=new Image();i.onload=function(){var s=Math.min(1,800/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*s;c.height=i.height*s;c.getContext('2d').drawImage(i,0,0,c.width,c.height);c.toBlob(ok,'image/jpeg',.82)};i.onerror=no;i.src=URL.createObjectURL(f)})}
 async function upPhoto(f){if(!f)return'';if(!AS){toast('Загрузка фото недоступна для вашего доступа');return''}
   try{var r=await AS.upload(await shrink(f));return r.url}catch(e){toast('Не удалось загрузить фото');return''}}
-function pick(i){pend=i.files[0]||null;var l=$('fl');if(l)l.textContent=pend?'📷 '+pend.name:'📷 Выбрать фото'}
+function pick(i){pend=i.files[0]||null;var l=$('fl');if(l)l.textContent=pend?'📷 '+pend.name:cv('📷 Выбрать фото')}
 
 function snap(ref,fn){ref.onSnapshot(function(s){fn(s);R2()},function(e){fail='Ошибка доступа к хранилищу: '+(e&&e.message||'')+'';R()})}
 async function boot(){
@@ -143,15 +156,17 @@ async function reg(){
   pend=null;enter(k,{nick:n,role:'user'});toast('Добро пожаловать!');R()}
 function logout(){try{localStorage.removeItem('iskra_s')}catch(e){}me=null;view='auth';amode='in';C.A={liked:[],seen:{}};R()}
 
-function R2(){if(view=='auth'||view=='me')return;R()}
+function R2(){if(!shown||(me&&view!='me'))R()}
 function go(v){if(view=='chat'&&v!='chat')stopChat();view=v;R()}
-function R(){
+function R(){R0();tr(document.body)}
+function R0(){
   var a=document.activeElement,id=a&&a.id,v=a&&a.value,sp=a&&a.selectionStart,m=$('main'),nav=$('nav'),s=C.set;
   $('logo').textContent='💘 '+s.name;
   var isA=me&&me.role=='admin',b=$('ban');b.style.display=s.banner&&!isA?'block':'none';b.textContent=s.banner;
   $('back').style.display=view=='chat'?'':'none';
   if(fail){nav.style.display='none';m.innerHTML='<p style="text-align:center;padding:50px 10px">⚠️ '+esc(fail)+'</p>';return}
   if(loaded<3){return}
+  shown=1;
   if(!me){nav.style.display='none';m.innerHTML=vAuth();return}
   if(s.maint&&!isA){nav.style.display='none';m.innerHTML='<div style="text-align:center;padding:60px 10px"><div style="font-size:64px">🛠</div><h2>Технические работы</h2><p class="mut">Скоро вернёмся.</p><button class="btn" onclick="logout()">Выйти</button></div>';return}
   nav.style.display=view=='chat'?'none':'flex';
@@ -172,7 +187,7 @@ function vAuth(){
 function queue(){var A=C.A;return C.P.filter(function(p){return me&&p.id!='u_'+me.key&&!p.blk&&!A.seen[p.id]&&p.a>=C.set.minAge})}
 function vDisc(){
   var p=queue()[0];
-  if(!mine())return'<p class="mut" style="text-align:center;padding:50px 10px">Ваша анкета удалена или заблокирована администратором.</p>'+(me.role=='admin'?'':'');
+  if(!mine()&&me.role!='admin')return'<p class="mut" style="text-align:center;padding:50px 10px">Ваша анкета удалена или заблокирована администратором.</p>'+(me.role=='admin'?'':'');
   if(!p)return'<div style="text-align:center;padding:60px 10px"><div style="font-size:60px">🌟</div><h3>Анкеты закончились</h3><p class="mut">Загляните позже — появятся новые.</p></div>';
   return'<div class="card" style="'+bg(p,1)+'">'+(ph(p)?'':'<div class="em">'+esc(p.e||'🙂')+'</div>')+'<h2>'+esc(p.n)+', '+p.a+(p.ver?' <span class="ver">✔</span>':'')+'</h2><div>📍 '+esc(p.c)+'</div><p style="margin:8px 0">'+esc(p.b)+'</p><div>'+(p.t||[]).map(function(t){return'<span class="tag">'+esc(t)+'</span>'}).join('')+'</div></div><div class="acts"><button class="rb" onclick="swipe(\''+p.id+'\',0)">✕</button><button class="rb l" onclick="swipe(\''+p.id+'\',1)">♥</button><button class="rb" onclick="report(\''+p.id+'\')">⚑</button></div>';
 }
@@ -183,7 +198,7 @@ async function swipe(id,like){
     if(like){var hit=p.owner?((await DB.doc('accts/'+p.owner).get()).data()||{liked:[]}).liked.indexOf('u_'+k)>=0:!!p.likesMe;
       if(hit){var mid=['u_'+k,id].sort().join('__');await DB.doc('matches/'+mid).set({pa:'u_'+k,pb:id,ts:Date.now()});toast('🎉 Это пара с '+p.n+'!')}else toast('Лайк отправлен')}
   }catch(e){toast('Ошибка сохранения')}}
-async function report(id){seen=1;try{await DB.collection('reports').add({pid:id,by:me.key,why:'Жалоба из ленты',open:true,ts:Date.now()});await swipe(id,0);toast('Жалоба отправлена модераторам')}catch(e){toast('Ошибка')}}
+async function report(id){try{await DB.collection('reports').add({pid:id,by:me.key,why:'Жалоба из ленты',open:true,ts:Date.now()});await swipe(id,0);toast('Жалоба отправлена модераторам')}catch(e){toast('Ошибка')}}
 function myM(){var u='u_'+me.key;return C.M.filter(function(m){return m.pa==u||m.pb==u}).map(function(m){return{id:m.id,p:pf(m.pa==u?m.pb:m.pa)}}).filter(function(x){return x.p&&!x.p.blk})}
 function row(p,x,oc){return'<div class="row" '+(oc?'style="cursor:pointer" onclick="'+oc+'"':'')+'><div class="av" style="'+bg(p)+'">'+(ph(p)?'':esc(p.e||'🙂'))+'</div><div class="grow"><b>'+esc(p.n)+', '+p.a+'</b><div class="mut">'+esc(p.c)+'</div></div>'+x+'</div>'}
 function vLikes(){
@@ -231,7 +246,7 @@ function vAdmin(){
   return h;
 }
 async function cfg(d){try{await DB.doc('cfg/main').set(Object.assign({},C.set,d));toast('Сохранено')}catch(e){toast('Ошибка')}}
-async function padm(a,id){var r=DB.doc('profiles/'+id),p=pf(id);try{if(a=='ver')await r.update({ver:!p.ver});if(a=='blk')await r.update({blk:!p.blk});if(a=='del'&&confirm&&true)await r.delete()}catch(e){toast('Ошибка')}}
+async function padm(a,id){var r=DB.doc('profiles/'+id),p=pf(id);try{if(a=='ver')await r.update({ver:!p.ver});if(a=='blk')await r.update({blk:!p.blk});if(a=='del')await r.delete()}catch(e){toast('Ошибка')}}
 async function uadm(a,k){try{if(a=='blk'){var u=C.U.filter(function(x){return x.key==k})[0];await DB.doc('users/'+k).update({blocked:!u.blocked});if(pf('u_'+k))await DB.doc('profiles/u_'+k).update({blk:!u.blocked})}
   if(a=='del'){await DB.doc('users/'+k).delete();if(pf('u_'+k))await DB.doc('profiles/u_'+k).delete()}}catch(e){toast('Ошибка')}}
 async function radm(id,blk){try{var r=C.R.filter(function(x){return x.id==id})[0];if(blk)await DB.doc('profiles/'+r.pid).update({blk:true});await DB.doc('reports/'+id).update({open:false})}catch(e){toast('Ошибка')}}
@@ -239,6 +254,7 @@ async function addP(){var n=$('an').value.trim();if(!n)return toast('Укажи�
   try{await DB.doc('profiles/'+id).set({id:id,n:n,a:+$('aa').value||18,c:$('ac').value||'—',b:$('ab').value,t:[],e:$('ae').value||'😊',photo:'',ver:false,blk:false,likesMe:true});toast('Анкета добавлена')}catch(e){toast('Ошибка')}}
 async function chPw(){var p=$('np').value;if(p.length<6)return toast('Пароль не короче 6 символов');var salt=Math.random().toString(36).slice(2),h=await H(p,salt);
   try{await DB.doc('users/'+me.key).update({salt:salt,hash:h});localStorage.setItem('iskra_s',JSON.stringify({k:me.key,h:h}));$('np').value='';toast('Пароль изменён')}catch(e){toast('Ошибка')}}
+initLang();
 boot();
 </script>
 </body>
